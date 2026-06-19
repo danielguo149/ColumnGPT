@@ -5,10 +5,15 @@ import { GlobalBar } from '@/components/GlobalBar'
 import { useConversation } from '@/hooks/useConversation'
 
 export default function Home() {
-  const { nodes, order, ask, askFollowUp } = useConversation()
+  const { nodes, order, latestId, ask, askFollowUp } = useConversation()
   return (
     <main>
-      <ColumnCanvas nodes={nodes} order={order} onFollowUp={askFollowUp} />
+      <ColumnCanvas
+        nodes={nodes}
+        order={order}
+        latestId={latestId}
+        onFollowUp={askFollowUp}
+      />
       <GlobalBar onAsk={ask} />
     </main>
   )

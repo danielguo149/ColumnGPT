@@ -20,6 +20,16 @@ test('renders the question as the bolded title and the answer', () => {
   expect(screen.getByText(/Rayleigh scattering/)).toBeInTheDocument()
 })
 
+test('focuses its follow-up input when it is the latest column', () => {
+  render(<Column node={node} onFollowUp={() => {}} isLatest />)
+  expect(screen.getByLabelText('Ask a follow-up')).toHaveFocus()
+})
+
+test('does not steal focus when it is not the latest column', () => {
+  render(<Column node={node} onFollowUp={() => {}} />)
+  expect(screen.getByLabelText('Ask a follow-up')).not.toHaveFocus()
+})
+
 test('submitting the follow-up bar calls onFollowUp with the text', async () => {
   const onFollowUp = vi.fn()
   render(<Column node={node} onFollowUp={onFollowUp} />)

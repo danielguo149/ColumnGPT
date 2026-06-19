@@ -22,6 +22,9 @@ function newId(): string {
 
 export function useConversation() {
   const [state, setState] = useState<ConvState>(() => createState())
+  // The most recently created node — the canvas scrolls it into view and
+  // focuses its input so you can keep typing where the new column appeared.
+  const [latestId, setLatestId] = useState<string | null>(null)
   // stateRef is the authoritative, synchronously-updated copy. We can't rely on
   // React's async state for buildMessages: ask() schedules a setState and then
   // immediately calls streamInto in the same tick, before any re-render syncs a
@@ -66,6 +69,7 @@ export function useConversation() {
     async (question: string): Promise<string> => {
       const id = newId()
       apply((s) => addRoot(s, id, question).state)
+      setLatestId(id)
       await streamInto(id)
       return id
     },
@@ -76,6 +80,7 @@ export function useConversation() {
     async (parentId: string, question: string): Promise<string> => {
       const id = newId()
       apply((s) => addChild(s, id, parentId, question).state)
+      setLatestId(id)
       await streamInto(id)
       return id
     },
@@ -85,6 +90,7 @@ export function useConversation() {
   return {
     nodes: state.nodes,
     order: flattenOrder(state),
+    latestId,
     ask,
     askFollowUp,
   }

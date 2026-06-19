@@ -1,24 +1,19 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
 import { Column } from './Column'
 import type { ConvNode } from '@/lib/conversation'
 
 export function ColumnCanvas({
   nodes,
   order,
+  latestId = null,
   onFollowUp,
 }: {
   nodes: Record<string, ConvNode>
   order: string[]
+  latestId?: string | null
   onFollowUp: (parentId: string, question: string) => void
 }) {
-  const endRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    endRef.current?.scrollIntoView?.({ behavior: 'smooth', inline: 'end' })
-  }, [order.length])
-
   if (order.length === 0) {
     return (
       <div className="canvas canvas--empty">
@@ -36,9 +31,14 @@ export function ColumnCanvas({
   return (
     <div className="canvas">
       {order.map((id) => (
-        <Column key={id} node={nodes[id]} onFollowUp={onFollowUp} />
+        <Column
+          key={id}
+          node={nodes[id]}
+          isLatest={id === latestId}
+          onFollowUp={onFollowUp}
+        />
       ))}
-      <div className="canvas__end" ref={endRef} aria-hidden />
+      <div className="canvas__end" aria-hidden />
     </div>
   )
 }
