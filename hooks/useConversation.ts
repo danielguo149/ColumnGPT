@@ -22,53 +22,64 @@ function newId(): string {
 
 export function useConversation() {
   const [state, setState] = useState<ConvState>(() => createState())
+  // stateRef is the authoritative, synchronously-updated copy. We can't rely on
+  // React's async state for buildMessages: ask() schedules a setState and then
+  // immediately calls streamInto in the same tick, before any re-render syncs a
+  // ref. So every mutation goes through apply(), which updates the ref first
+  // (so buildMessages sees the new node + prior answers) and then renders.
   const stateRef = useRef(state)
-  stateRef.current = state
 
-  const streamInto = useCallback(async (id: string) => {
-    const messages = buildMessages(stateRef.current, id)
-    try {
-      const res = await fetch('/api/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages }),
-      })
-      if (!res.ok || !res.body) throw new Error(`bad response ${res.status}`)
-      const reader = res.body.getReader()
-      const decoder = new TextDecoder()
-      let acc = ''
-      for (;;) {
-        const { done, value } = await reader.read()
-        if (done) break
-        acc += decoder.decode(value, { stream: true })
-        setState((s) => setAnswer(s, id, acc, 'streaming').state)
-      }
-      setState((s) => setAnswer(s, id, acc, 'done').state)
-    } catch {
-      setState((s) =>
-        setAnswer(s, id, 'Something went wrong. Try again.', 'error').state,
-      )
-    }
+  const apply = useCallback((fn: (s: ConvState) => ConvState) => {
+    const next = fn(stateRef.current)
+    stateRef.current = next
+    setState(next)
   }, [])
+
+  const streamInto = useCallback(
+    async (id: string) => {
+      const messages = buildMessages(stateRef.current, id)
+      try {
+        const res = await fetch('/api/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages }),
+        })
+        if (!res.ok || !res.body) throw new Error(`bad response ${res.status}`)
+        const reader = res.body.getReader()
+        const decoder = new TextDecoder()
+        let acc = ''
+        for (;;) {
+          const { done, value } = await reader.read()
+          if (done) break
+          acc += decoder.decode(value, { stream: true })
+          apply((s) => setAnswer(s, id, acc, 'streaming').state)
+        }
+        apply((s) => setAnswer(s, id, acc, 'done').state)
+      } catch {
+        apply((s) => setAnswer(s, id, 'Something went wrong. Try again.', 'error').state)
+      }
+    },
+    [apply],
+  )
 
   const ask = useCallback(
     async (question: string): Promise<string> => {
       const id = newId()
-      setState((s) => addRoot(s, id, question).state)
+      apply((s) => addRoot(s, id, question).state)
       await streamInto(id)
       return id
     },
-    [streamInto],
+    [apply, streamInto],
   )
 
   const askFollowUp = useCallback(
     async (parentId: string, question: string): Promise<string> => {
       const id = newId()
-      setState((s) => addChild(s, id, parentId, question).state)
+      apply((s) => addChild(s, id, parentId, question).state)
       await streamInto(id)
       return id
     },
-    [streamInto],
+    [apply, streamInto],
   )
 
   return {
