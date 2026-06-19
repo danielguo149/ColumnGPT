@@ -80,3 +80,45 @@ export function flattenOrder(state: ConvState): string[] {
   for (const root of state.rootIds) visit(root)
   return out
 }
+
+export interface ChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export function buildMessages(state: ConvState, nodeId: string): ChatMessage[] {
+  // Walk from node up to root, collecting ancestors.
+  const chain: ConvNode[] = []
+  let cur: ConvNode | undefined = state.nodes[nodeId]
+  while (cur) {
+    chain.push(cur)
+    cur = cur.parentId ? state.nodes[cur.parentId] : undefined
+  }
+  chain.reverse() // root -> node
+
+  const messages: ChatMessage[] = []
+  for (let i = 0; i < chain.length; i++) {
+    const n = chain[i]
+    messages.push({ role: 'user', content: n.question })
+    const isTarget = i === chain.length - 1
+    // Include the assistant answer for every ancestor, but not for the
+    // target node (its answer is what we're about to request).
+    if (!isTarget) messages.push({ role: 'assistant', content: n.answer })
+  }
+  return messages
+}
+
+export function setAnswer(
+  state: ConvState,
+  id: string,
+  answer: string,
+  status: NodeStatus,
+): { state: ConvState } {
+  const node = state.nodes[id]
+  if (!node) throw new Error(`unknown node ${id}`)
+  const next: ConvState = {
+    ...state,
+    nodes: { ...state.nodes, [id]: { ...node, answer, status } },
+  }
+  return { state: next }
+}
