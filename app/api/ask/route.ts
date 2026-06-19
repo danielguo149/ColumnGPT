@@ -121,11 +121,23 @@ export async function POST(req: Request): Promise<Response> {
   })
 
   if (!upstream.ok || !upstream.body) {
-    const detail = await upstream.text().catch(() => '')
-    return new Response(
-      `DeepSeek request failed (${upstream.status}). ${detail.slice(0, 200)}`,
-      { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' } },
-    )
+    const raw = await upstream.text().catch(() => '')
+    let message = raw.slice(0, 200)
+    try {
+      const j = JSON.parse(raw)
+      if (j?.error?.message) message = j.error.message
+    } catch {
+      // keep raw slice
+    }
+    const hint =
+      upstream.status === 401
+        ? ' Check your API key in Settings.'
+        : ''
+    // Propagate the upstream status so the client renders an error state.
+    return new Response(`DeepSeek error (${upstream.status}): ${message}${hint}`, {
+      status: upstream.status,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    })
   }
 
   return new Response(transformDeepSeek(upstream.body), {

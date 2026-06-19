@@ -1,26 +1,47 @@
 'use client'
 
-import { ColumnCanvas } from '@/components/ColumnCanvas'
-import { GlobalBar } from '@/components/GlobalBar'
 import { Toolbar } from '@/components/Toolbar'
-import { useConversation } from '@/hooks/useConversation'
+import { Workspace } from '@/components/Workspace'
+import { useBoards } from '@/hooks/useBoards'
 import { useSettings } from '@/hooks/useSettings'
 
 export default function Home() {
-  const { nodes, order, latestId, ask, askFollowUp } = useConversation()
   const { settings } = useSettings()
-  const rootCount = order.filter((id) => !nodes[id].parentId).length
+  const {
+    boards,
+    activeId,
+    activeBoard,
+    loaded,
+    createBoard,
+    renameBoard,
+    deleteBoard,
+    switchBoard,
+    updateActiveConversation,
+  } = useBoards()
+
+  const rootCount = activeBoard.conversation.rootIds.length
 
   return (
     <main style={{ ['--accent' as string]: settings.accentColor }}>
-      <Toolbar threadCount={rootCount} />
-      <ColumnCanvas
-        nodes={nodes}
-        order={order}
-        latestId={latestId}
-        onFollowUp={askFollowUp}
+      <Toolbar
+        activeBoardName={activeBoard.name}
+        threadCount={rootCount}
+        boards={boards}
+        activeId={activeId}
+        onSwitch={switchBoard}
+        onCreate={createBoard}
+        onRename={renameBoard}
+        onDelete={deleteBoard}
       />
-      <GlobalBar onAsk={ask} />
+      {/* Gate on loaded so the workspace mounts once with the stored board,
+          then remounts on board switch (key={activeId}). */}
+      {loaded && (
+        <Workspace
+          key={activeId}
+          board={activeBoard}
+          onConversationChange={updateActiveConversation}
+        />
+      )}
     </main>
   )
 }

@@ -21,8 +21,11 @@ function newId(): string {
   return `id-${counter}`
 }
 
-export function useConversation() {
-  const [state, setState] = useState<ConvState>(() => createState())
+export function useConversation(
+  initial?: ConvState,
+  onChange?: (state: ConvState) => void,
+) {
+  const [state, setState] = useState<ConvState>(() => initial ?? createState())
   // The most recently created node — the canvas scrolls it into view and
   // focuses its input so you can keep typing where the new column appeared.
   const [latestId, setLatestId] = useState<string | null>(null)
@@ -32,11 +35,15 @@ export function useConversation() {
   // ref. So every mutation goes through apply(), which updates the ref first
   // (so buildMessages sees the new node + prior answers) and then renders.
   const stateRef = useRef(state)
+  // Keep the latest onChange without re-creating callbacks each render.
+  const onChangeRef = useRef(onChange)
+  onChangeRef.current = onChange
 
   const apply = useCallback((fn: (s: ConvState) => ConvState) => {
     const next = fn(stateRef.current)
     stateRef.current = next
     setState(next)
+    onChangeRef.current?.(next) // persist into the active board
   }, [])
 
   const streamInto = useCallback(
@@ -58,7 +65,7 @@ export function useConversation() {
             displayName: settings.displayName,
           }),
         })
-        if (!res.ok || !res.body) throw new Error(`bad response ${res.status}`)
+        if (!res.body) throw new Error(`bad response ${res.status}`)
         const reader = res.body.getReader()
         const decoder = new TextDecoder()
         let acc = ''
@@ -66,9 +73,13 @@ export function useConversation() {
           const { done, value } = await reader.read()
           if (done) break
           acc += decoder.decode(value, { stream: true })
+          // While streaming, show progress; an error body (non-ok) still streams
+          // its text, then settles into the error state below.
           apply((s) => setAnswer(s, id, acc, 'streaming').state)
         }
-        apply((s) => setAnswer(s, id, acc, 'done').state)
+        // The route propagates the upstream status, so a non-ok response means
+        // the accumulated text is an error message — render it as an error.
+        apply((s) => setAnswer(s, id, acc, res.ok ? 'done' : 'error').state)
       } catch {
         apply((s) => setAnswer(s, id, 'Something went wrong. Try again.', 'error').state)
       }

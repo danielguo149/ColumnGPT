@@ -76,6 +76,29 @@ test('with an API key, POST proxies DeepSeek and emits delta.content text', asyn
   expect(await readAll(res)).toBe('Hello, world')
 })
 
+test('upstream auth failure propagates the status and a helpful message', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ error: { message: 'Authentication Fails' } }),
+          { status: 401 },
+        ),
+    ),
+  )
+  const req = new Request('http://localhost/api/ask', {
+    method: 'POST',
+    headers: { 'x-api-key': 'sk-bad' },
+    body: JSON.stringify({ messages: [{ role: 'user', content: 'hi' }] }),
+  })
+  const res = await POST(req)
+  expect(res.status).toBe(401)
+  const text = await readAll(res)
+  expect(text).toContain('Authentication Fails')
+  expect(text).toContain('Settings')
+})
+
 test('with an API key, system prompt + display name are prepended upstream', async () => {
   const fetchMock = vi.fn(
     async (_url: string, _init: RequestInit) => new Response(sseStream(['ok'])),

@@ -82,6 +82,34 @@ test('askFollowUp() sends the parent answer in the context chain', async () => {
   ])
 })
 
+test('a non-ok response marks the column as error with the message', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('DeepSeek error (401): bad key', { status: 401 })),
+  )
+  const { result } = renderHook(() => useConversation())
+  await act(async () => {
+    await result.current.ask('hi')
+  })
+  const id = result.current.order[0]
+  await waitFor(() => {
+    expect(result.current.nodes[id].status).toBe('error')
+    expect(result.current.nodes[id].answer).toContain('bad key')
+  })
+})
+
+test('seeds from initial state and notifies onChange on mutation', async () => {
+  const onChange = vi.fn()
+  const seeded = { nodes: {}, rootIds: [], childIds: {} }
+  const { result } = renderHook(() => useConversation(seeded, onChange))
+  await act(async () => {
+    await result.current.ask('Seeded?')
+  })
+  // onChange received a state that contains the new root.
+  const last = onChange.mock.calls.at(-1)?.[0]
+  expect(Object.values(last.nodes)[0]).toMatchObject({ question: 'Seeded?' })
+})
+
 test('askFollowUp() creates a child of the given parent', async () => {
   const { result } = renderHook(() => useConversation())
   let parentId = ''
