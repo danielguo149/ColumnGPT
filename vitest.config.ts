@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    // A concrete origin so jsdom enables localStorage (opaque about:blank disables it).
+    environmentOptions: { jsdom: { url: 'http://localhost' } },
     setupFiles: ['./vitest.setup.ts'],
     globals: true,
   },

@@ -87,3 +87,22 @@ test('setAnswer updates answer text and status immutably', () => {
   expect(s.nodes['r1'].status).toBe('streaming')
   expect(before.answer).toBe('') // original not mutated
 })
+
+import { getChain } from './conversation'
+
+test('getChain returns root->node questions with depth', () => {
+  let s = createState()
+  s = addRoot(s, 'r1', 'Why blue?').state
+  s = addChild(s, 'c1', 'r1', 'Sunsets?').state
+  s = addChild(s, 'c2', 'c1', 'Why not green?').state
+
+  expect(getChain(s.nodes, 'r1')).toEqual({ questions: ['Why blue?'], depth: 0 })
+  expect(getChain(s.nodes, 'c1')).toEqual({
+    questions: ['Why blue?', 'Sunsets?'],
+    depth: 1,
+  })
+  expect(getChain(s.nodes, 'c2')).toEqual({
+    questions: ['Why blue?', 'Sunsets?', 'Why not green?'],
+    depth: 2,
+  })
+})

@@ -122,3 +122,26 @@ export function setAnswer(
   }
   return { state: next }
 }
+
+export interface Chain {
+  questions: string[] // root -> node, inclusive
+  depth: number // root = 0
+}
+
+// The ancestor breadcrumb for a node: every question from the root down to and
+// including this node, plus its depth. Drives the column header breadcrumb so a
+// follow-up to the root (depth 1) reads differently from a follow-up of a
+// follow-up (depth 2).
+export function getChain(
+  nodes: Record<string, ConvNode>,
+  nodeId: string,
+): Chain {
+  const chain: ConvNode[] = []
+  let cur: ConvNode | undefined = nodes[nodeId]
+  while (cur) {
+    chain.push(cur)
+    cur = cur.parentId ? nodes[cur.parentId] : undefined
+  }
+  chain.reverse()
+  return { questions: chain.map((n) => n.question), depth: chain.length - 1 }
+}

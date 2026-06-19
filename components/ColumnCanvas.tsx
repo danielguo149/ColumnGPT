@@ -1,7 +1,7 @@
 'use client'
 
 import { Column } from './Column'
-import type { ConvNode } from '@/lib/conversation'
+import { getChain, type ConvNode } from '@/lib/conversation'
 
 export function ColumnCanvas({
   nodes,
@@ -17,12 +17,9 @@ export function ColumnCanvas({
   if (order.length === 0) {
     return (
       <div className="canvas canvas--empty">
-        <div className="canvas__empty-card">
-          <span className="canvas__empty-dot" aria-hidden />
-          <p>Ask a question to begin.</p>
-          <span className="canvas__empty-hint">
-            Each thread becomes a column. Follow-ups branch alongside.
-          </span>
+        <div className="canvas__empty">
+          <b>Ask a question to begin.</b>
+          Each thread becomes a column. Follow-ups branch alongside.
         </div>
       </div>
     )
@@ -34,6 +31,7 @@ export function ColumnCanvas({
         <Column
           key={id}
           node={nodes[id]}
+          chain={getChain(nodes, id)}
           isLatest={id === latestId}
           onFollowUp={onFollowUp}
         />

@@ -15,14 +15,12 @@ export function GlobalBar({ onAsk }: { onAsk: (question: string) => void }) {
 
   return (
     <form className="global-bar" onSubmit={submit}>
-      <div className="global-bar__field">
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Ask anything to start a new thread…"
-          aria-label="Ask anything"
-        />
-      </div>
+      <input
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Ask anything to start a new thread…"
+        aria-label="Ask anything"
+      />
     </form>
   )
 }

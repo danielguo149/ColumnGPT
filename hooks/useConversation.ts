@@ -10,6 +10,7 @@ import {
   setAnswer,
   type ConvState,
 } from '@/lib/conversation'
+import { loadSettings } from '@/lib/settings'
 
 let counter = 0
 function newId(): string {
@@ -41,11 +42,21 @@ export function useConversation() {
   const streamInto = useCallback(
     async (id: string) => {
       const messages = buildMessages(stateRef.current, id)
+      const settings = loadSettings()
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      }
+      if (settings.apiKey) headers['x-api-key'] = settings.apiKey
       try {
         const res = await fetch('/api/ask', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages }),
+          headers,
+          body: JSON.stringify({
+            messages,
+            model: settings.model,
+            systemPrompt: settings.systemPrompt,
+            displayName: settings.displayName,
+          }),
         })
         if (!res.ok || !res.body) throw new Error(`bad response ${res.status}`)
         const reader = res.body.getReader()
